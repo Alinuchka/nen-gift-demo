@@ -2,9 +2,8 @@
 
 Прототип НЭН, декабрь 2026. Демо: https://alinuchka.github.io/nen-gift-demo/
 
-- `index.html` — идея для партнёров: электронный сертификат упаковывают в 3D-коробку на сайте НЭН.
+- `index.html` — адвент-календарь на 10 окошек.
 - `gift.html` — упаковать подарок. Режим партнёра: `gift.html?brand=Название&color=2F6B5A&gift=Сертификат&code=ABCD-1234`.
-- `advent.html` — адвент-календарь на 10 окошек.
 - `tz-3d.md` — ТЗ на 3D-коробки.
 
 3D-модели бантов и колокольчика: Rofnay, elias.voet, saltmedia, zhixson, local.yany, MaX3Dd, Rauschkugel, giga — Sketchfab, CC BY 4.0. three.js — MIT.
