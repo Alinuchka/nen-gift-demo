@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка 3D-коробки · НЭН</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@700;900&family=Onest:wght@400;500;600&display=swap">
+<style>
+:root{--violet:#7457FF;--cream:#FBF3E8;--paper:#FFF9F1;--plum:#3B2440;--lime:#D4F55A;--coral:#F28B76;--sage:#7FA35A}
+*{box-sizing:border-box}
+body{margin:0;font-family:Onest,system-ui,sans-serif;color:var(--plum);background:var(--cream)}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 32px 48px;display:grid;grid-template-columns:1fr 400px;gap:24px}
+h1{grid-column:1/-1;font-family:"Fira Sans",sans-serif;font-weight:900;font-size:40px;margin:0}
+h1 em{font-style:normal;color:var(--violet)}
+.lead{grid-column:1/-1;margin:-12px 0 0;font-size:17px;opacity:.8;max-width:70ch}
+.stage{position:relative;height:620px;border-radius:24px;background:linear-gradient(#F4E7D6,#EFDDC7);overflow:hidden;cursor:grab;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.drop{position:absolute;inset:16px;border:2px dashed rgba(59,36,64,.3);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:18px;font-weight:600;text-align:center;pointer-events:none}
+.stage.over .drop{border-color:var(--violet);background:rgba(116,87,255,.08)}
+.panel{background:var(--paper);border-radius:24px;padding:22px;font-size:14px;line-height:1.45;max-height:620px;overflow:auto}
+.panel h2{font-family:"Fira Sans",sans-serif;font-size:18px;margin:16px 0 8px}
+.panel h2:first-child{margin-top:0}
+.btn{border:0;border-radius:999px;padding:10px 16px;font:600 14px Onest,sans-serif;background:var(--violet);color:#fff;cursor:pointer;margin:0 6px 6px 0}
+.btn.ghost{background:#EFE4D4;color:var(--plum)}
+.btn[aria-pressed="true"]{background:var(--plum);color:#fff}
+ul{list-style:none;margin:0;padding:0}
+li{padding:3px 0;display:flex;gap:8px}
+li b{flex:none;width:18px;text-align:center}
+.ok{color:var(--sage)}.bad{color:#C2453A}.opt{opacity:.55}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.kv span:nth-child(odd){opacity:.6}
+pre{white-space:pre-wrap;font-size:12px;background:#F4ECE0;border-radius:12px;padding:10px;max-height:200px;overflow:auto}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:20px 16px}.stage{height:420px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Проверка <em>3D-коробки</em></h1>
+  <p class="lead">Перетащите сюда файл .glb или выберите его кнопкой. Страница покажет, какие части нашлись, как лежит тестовый узор на бумаге и правильно ли открывается крышка. Файл никуда не загружается и остаётся на вашем компьютере.</p>
+  <div class="stage" id="stage"><div class="drop" id="drop">перетащите .glb сюда<label class="btn">выбрать файл<input type="file" id="file" accept=".glb,.gltf" hidden></label></div></div>
+  <div class="panel" id="panel">
+    <h2>Проверки</h2>
+    <p>Загрузите модель, и здесь появится список.</p>
+  </div>
+</div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/GLTFLoader.js":"./lib/GLTFLoader.js","three/addons/RoomEnvironment.js":"./lib/RoomEnvironment.js","three/addons/BufferGeometryUtils.js":"./lib/BufferGeometryUtils.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/RoomEnvironment.js';
+
+const stage=document.getElementById('stage'),panel=document.getElementById('panel');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.toneMapping=THREE.NeutralToneMapping;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6;
+const sun=new THREE.DirectionalLight('#fff4e6',2.2);sun.position.set(.6,1.2,.9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.ShadowMaterial({opacity:.18}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const camera=new THREE.PerspectiveCamera(30,1,.01,100);
+const pivot=new THREE.Group();scene.add(pivot);
+let model=null,mixer=null,lid=null,lidOpen=false,lidAngle=0,lidBase=null,yaw=-.6,pitch=.35,dist=1,size=.3,testOn=false,anchorsOn=true;
+const origMats=new Map(),anchorDots=[];
+
+function resize(){const r=stage.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+let drag=null;
+stage.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;yaw=drag.yaw+(e.clientX-drag.x)*.008;pitch=Math.max(-.2,Math.min(1.4,drag.pitch+(e.clientY-drag.y)*.006))});
+stage.addEventListener('pointerup',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();dist*=e.deltaY>0?1.1:.9;dist=Math.max(.3,Math.min(4,dist))},{passive:false});
+
+/* test pattern: one tile = one UV unit = 10 cm of paper */
+function testTexture(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?'#7457FF':'#FFF9F1';x.fillRect(i*128,j*128,128,128)}
+  x.fillStyle='#F28B76';x.font='900 64px Fira Sans, Arial';x.textAlign='center';x.textBaseline='middle';x.fillText('R',64,64);x.fillStyle='#3B2440';x.fillText('4',192,192);
+  x.strokeStyle='#3B2440';x.lineWidth=6;x.beginPath();x.moveTo(192,100);x.lineTo(192,28);x.lineTo(170,52);x.moveTo(192,28);x.lineTo(214,52);x.stroke();
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+const testMat=new THREE.MeshStandardMaterial({map:testTexture(),roughness:.8,side:THREE.DoubleSide});
+
+const REQUIRED=[['box_body','корпус'],['lid','крышка'],[/^paper_\d+/,'куски бумаги paper_01…'],[/^ribbon/,'лента'],['bow_anchor','маркер банта'],['tag_anchor','маркер записки'],['sticker_front','маркер наклейки спереди'],['sticker_left','маркер наклейки слева'],['sticker_right','маркер наклейки справа']];
+const OPTIONAL=[['card_anchor','маркер сертификата'],['tape','скотч']];
+const MATS=[['paper',true],['paper_inside',true],['cardboard',true],['ribbon',true]];
+const CLIPS=['wrap','untie','tear','open'];
+
+function find(root,key){const out=[];root.traverse(o=>{if(typeof key==='string'?o.name===key:key.test(o.name))out.push(o)});return out}
+const row=(ok,text,opt)=>`<li class="${ok?'ok':opt?'opt':'bad'}"><b>${ok?'✓':opt?'·':'✗'}</b><span>${text}</span></li>`;
+const cm=v=>(v*100).toFixed(1).replace('.',',');
+
+function load(buf,name,bytes){
+  new GLTFLoader().parse(buf,'',g=>show(g,name,bytes),err=>{panel.innerHTML='<h2>Не получилось открыть</h2><pre>'+String(err&&err.message||err)+'</pre>'});
+}
+function show(g,name,bytes){
+  if(model)pivot.remove(model);anchorDots.length=0;origMats.clear();lid=null;lidOpen=false;lidAngle=0;
+  model=g.scene;pivot.add(model);
+  let tris=0;const matNames=new Set();
+  model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const gg=o.geometry;tris+=(gg.index?gg.index.count:gg.attributes.position.count)/3;
+    (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>matNames.add(m.name));origMats.set(o,o.material)}});
+  const box=new THREE.Box3().setFromObject(model),sz=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+  size=Math.max(sz.x,sz.y,sz.z);dist=1;
+  // anchors as dots
+  model.traverse(o=>{if(/_anchor$|^sticker_/.test(o.name)&&!o.isMesh){const d=new THREE.Mesh(new THREE.SphereGeometry(size*.012,12,8),new THREE.MeshBasicMaterial({color:'#D4F55A',depthTest:false}));d.renderOrder=9;o.add(d);anchorDots.push(d);
+    const ax=new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),size*.08,'#F28B76');if(/^sticker_/.test(o.name))o.add(ax),anchorDots.push(ax);}});
+  lid=find(model,'lid')[0]||null;if(lid)lidBase=lid.quaternion.clone();
+  mixer=g.animations.length?new THREE.AnimationMixer(model):null;
+  // paper UV check
+  let uvInfo='нет бумаги';const pm=[];model.traverse(o=>{if(o.isMesh&&[].concat(o.material).some(m=>m.name==='paper'))pm.push(o)});
+  if(pm.length){let mn=Infinity,mx=-Infinity,noUV=0;pm.forEach(o=>{const uv=o.geometry.attributes.uv;if(!uv){noUV++;return}for(let i=0;i<uv.count;i++){const a=Math.max(Math.abs(uv.getX(i)),Math.abs(uv.getY(i)));mn=Math.min(mn,a);mx=Math.max(mx,a)}});
+    uvInfo=noUV?`у ${noUV} кусков нет UV`:`UV до ${mx.toFixed(2)} (для коробки ${cm(Math.max(sz.x,sz.y,sz.z))} см ожидается около ${(Math.max(sz.x,sz.y,sz.z)*10).toFixed(1)} и больше)`}
+  const originOK=Math.abs(box.min.y)<.003&&Math.abs(c.x)<.01&&Math.abs(c.z)<.01;
+  const sizeOK=size>.05&&size<1;
+  let h='<h2>Файл</h2><div class="kv">'+
+    `<span>имя</span><span>${name}</span><span>вес</span><span>${(bytes/1048576).toFixed(2)} МБ</span>`+
+    `<span>треугольников</span><span class="${tris<=50000?'ok':'bad'}">${Math.round(tris).toLocaleString('ru')}</span>`+
+    `<span>размер</span><span class="${sizeOK?'':'bad'}">${cm(sz.x)} × ${cm(sz.y)} × ${cm(sz.z)} см</span></div>`;
+  h+='<h2>Сцена</h2><ul>'+row(sizeOK,'единицы — метры (коробка от 5 см до 1 м)')+row(originOK,'начало координат — центр дна')+row(bytes<3.2*1048576,'файл до 3 МБ')+row(tris<=50000,'до 50 000 треугольников')+'</ul>';
+  h+='<h2>Части</h2><ul>'+REQUIRED.map(([k,t])=>{const n=find(model,k).length;return row(n>0,`<code>${typeof k==='string'?k:k.source.replace(/[\^\\d+]/g,'').replace('_','_')+'…'}</code> ${t}${n>1?' ('+n+')':''}`)}).join('')+
+    OPTIONAL.map(([k,t])=>row(find(model,k).length>0,`<code>${k}</code> ${t}`,true)).join('')+'</ul>';
+  h+='<h2>Материалы</h2><ul>'+MATS.map(([m])=>row(matNames.has(m),`<code>${m}</code>`)).join('')+'</ul>';
+  h+=`<h2>Бумага</h2><p>${uvInfo}</p><button class="btn" id="bTest" aria-pressed="${testOn}">тестовый узор</button><p style="margin:6px 0 0;opacity:.7">Клетки квадратные, одного размера на всех стенках, буквы не перевёрнуты — развёртка правильная. Одна клетка с цифрой и буквой — 10 см.</p>`;
+  h+='<h2>Крышка</h2>'+(lid?'<button class="btn" id="bLid">открыть крышку</button><p style="margin:6px 0 0;opacity:.7">Крышка должна откинуться назад вокруг задней верхней кромки.</p>':'<p class="bad">Объект lid не найден.</p>');
+  h+='<h2>Анимации</h2>'+(g.animations.length?g.animations.map((a,i)=>`<button class="btn ghost" data-clip="${i}">${a.name||'клип '+(i+1)} · ${a.duration.toFixed(1)} с</button>`).join('')+'<ul>'+CLIPS.map(n=>row(g.animations.some(a=>a.name===n),`<code>${n}</code>`,true)).join('')+'</ul>':'<p class="opt">Клипов нет. Это нормально для первого этапа.</p>');
+  h+=`<h2>Вид</h2><button class="btn ghost" id="bAnch" aria-pressed="${anchorsOn}">маркеры</button><button class="btn ghost" id="bLoad">другой файл</button>`;
+  const names=[];model.traverse(o=>{if(o!==model)names.push((o.isMesh?'▪ ':'○ ')+o.name)});
+  h+='<h2>Все объекты</h2><pre>'+names.join('\n')+'</pre>';
+  panel.innerHTML=h;
+  document.getElementById('drop').style.display='none';
+  const $=id=>document.getElementById(id);
+  $('bTest').onclick=e=>{testOn=!testOn;e.target.setAttribute('aria-pressed',testOn);applyTest()};
+  if(lid)$('bLid').onclick=e=>{lidOpen=!lidOpen;e.target.textContent=lidOpen?'закрыть крышку':'открыть крышку'};
+  panel.querySelectorAll('[data-clip]').forEach(b=>b.onclick=()=>{mixer.stopAllAction();const a=mixer.clipAction(g.animations[+b.dataset.clip]);a.reset();a.setLoop(THREE.LoopOnce);a.clampWhenFinished=true;a.play()});
+  $('bAnch').onclick=e=>{anchorsOn=!anchorsOn;e.target.setAttribute('aria-pressed',anchorsOn);anchorDots.forEach(d=>d.visible=anchorsOn)};
+  $('bLoad').onclick=()=>document.getElementById('file').click();
+  applyTest();
+}
+function applyTest(){origMats.forEach((m,o)=>{if(!testOn){o.material=m;return}o.material=Array.isArray(m)?m.map(x=>x.name==='paper'?testMat:x):(m.name==='paper'?testMat:m)})}
+
+function readFile(f){if(!f)return;f.arrayBuffer().then(b=>load(b,f.name,f.size))}
+document.getElementById('file').onchange=e=>readFile(e.target.files[0]);
+stage.addEventListener('dragover',e=>{e.preventDefault();stage.classList.add('over')});
+stage.addEventListener('dragleave',()=>stage.classList.remove('over'));
+stage.addEventListener('drop',e=>{e.preventDefault();stage.classList.remove('over');readFile(e.dataTransfer.files[0])});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();readFile(e.dataTransfer.files[0])});
+
+const clock=new THREE.Clock(),ax=new THREE.Vector3(1,0,0);
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+  if(mixer)mixer.update(dt);
+  if(lid&&lidBase){const target=lidOpen?-110:0;lidAngle+=(target-lidAngle)*Math.min(1,dt*5);lid.quaternion.copy(lidBase).multiply(new THREE.Quaternion().setFromAxisAngle(ax,lidAngle*Math.PI/180))}
+  const d=size*3.2*dist,cy=size*.4;camera.position.set(Math.sin(yaw)*Math.cos(pitch)*d,cy+Math.sin(pitch)*d,Math.cos(yaw)*Math.cos(pitch)*d);camera.lookAt(0,cy,0);
+  sun.shadow.camera.left=sun.shadow.camera.bottom=-size*2;sun.shadow.camera.right=sun.shadow.camera.top=size*2;sun.shadow.camera.updateProjectionMatrix();sun.position.set(size*2,size*4,size*3);
+  renderer.render(scene,camera)});
+</script>
+</body>
+</html>
