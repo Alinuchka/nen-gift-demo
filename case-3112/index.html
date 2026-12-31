@@ -852,6 +852,21 @@ header #tel .counter{position:absolute;background:var(--claret);border-radius:50
 #modal[data-surface=board] #box .debrief .btn{font-size:17px;line-height:1.25;padding:15px 19px;white-space:normal}
 #modal[data-surface=board] #box .hello p.lead{font-size:clamp(18px,2.4vw,21px)}
 #box .letter p{overflow-wrap:anywhere}
+</style><style>
+#pane .post.teamPost{position:relative;overflow:hidden}
+#pane .post.teamPost .teamText{white-space:pre-line}
+#pane .post.teamPost .teamPhoto{display:block;width:100%;margin:12px auto 0;background:#f0f4ee;padding:0;overflow:hidden;border-radius:10px}
+#pane .post.teamPost .teamPhoto img{display:block;width:100%;height:clamp(115px,21dvh,196px);object-fit:contain}
+#pane .post.teamPost .teamTools{display:grid;gap:6px;margin-top:12px}
+#pane .post.teamPost .teamTools button{margin:0;padding:11px 6px;font-size:15px;line-height:1.2}
+#pane .post.teamPost .teamTools button:last-child{background:transparent;font-size:14px}
+#pane .post.teamPost .teamTools button:focus-visible{outline:2px solid #2969a5}
+#pane .post.teamPost .by{font-weight:bold}
+#pane .post.teamPost h3{line-height:1.18}
+#pane .finalCue{margin:12px 0;text-align:center;color:#fff;line-height:1.3}
+#pane .finalCue span{display:inline-block;background:#31563edb;padding:4px 12px;border-radius:17px;font-size:13px;font-weight:600}
+@keyframes teamIn{from{transform:translateY(12px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:no-preference){#pane .firstRelease .teamPost{animation:teamIn .32s ease-out .24s backwards}#pane .firstRelease .teamPost:last-child{animation-delay:.54s}}
 </style></head><body>
 <div id="app">
 <header><button id="caseTitle" data-a="case">Дело № 31/12<svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M4 10l8 7 8-7"/></svg></button><b id="when"></b><button data-a="tel" id="tel" aria-label="Телефон"></button></header>
@@ -859,7 +874,7 @@ header #tel .counter{position:absolute;background:var(--claret);border-radius:50
 <div id="guide" hidden role="status"></div>
 <button data-a="options" class="round helpBtn" aria-label="Как играть и настройки">?</button>
 <footer id="bar" hidden><button data-a="tel" class="strip" id="checkin"></button><button data-a="thread" class="strip" id="threads"></button><button data-a="talk" id="talk" aria-label="Помощь Мурлоу"></button></footer>
-<footer id="albumBar" hidden><button data-a="backGift">К письму</button><button data-a="reset">Разложить</button><button class="btn" data-a="printboard">Сохранить</button></footer>
+<footer id="albumBar" hidden><button data-a="backGift">К поздравлению</button><button data-a="reset">Разложить</button><button class="btn" data-a="printboard">Сохранить</button></footer>
 </div>
 <section id="phone" hidden aria-label="Телефон Маши"><div class="device"><div class="glass"><div id="status"></div><div id="pane"></div><button data-a="home" class="home" title="Домой" aria-label="На главный экран телефона"><i></i></button></div></div><button class="down" data-a="desk">↓ &nbsp; Убрать телефон</button></section>
 <div id="notice" hidden role="status"></div>
@@ -876,7 +891,7 @@ const names={mur:'Детектив Мурлоу',boss:'Борис Бизнес',
 const img=(n,c='')=>`<img draggable="false" alt="${names[n]||''}" class="${c}" src="${photos[n]}">`;
 document.body.style.backgroundImage=`url(${photos.desk})`;if(modal.style.setProperty)modal.style.setProperty("--surface",document.body.style.backgroundImage);
 const K='NEN.night.3112.green.story3';
-const initial=()=>({start:0,met:[],suspects:[],proof:{},first:'',selected:'',route:'',solved:false,passes:(()=>{let n=Math.floor(Math.random()*3),v=['14','41','74'];return{boss:v[n],diva:v[(n+1)%3],gena:v[(n+2)%3]}})(),known:[],pin:[],lines:[],xy:{},talk:{},read:{},pending:[],used:{},facts:{},tags:{},seen:[],assign:[-1,-1,-1],sent:false,end:'',letter:false,sc:{},react:{},seq:0,sound:true,album:[0,1,2,3,6,11]});
+const initial=()=>({start:0,met:[],suspects:[],proof:{},first:'',selected:'',route:'',solved:false,passes:(()=>{let n=Math.floor(Math.random()*3),v=['14','41','74'];return{boss:v[n],diva:v[(n+1)%3],gena:v[(n+2)%3]}})(),known:[],pin:[],lines:[],xy:{},talk:{},read:{},pending:[],used:{},facts:{},tags:{},seen:[],assign:[-1,-1,-1],sent:false,end:'',endSeen:false,sc:{},react:{},seq:0,sound:true,album:[0,1,2,3,6,11]});
 let s=initial();try{let v=JSON.parse(localStorage.getItem(K));if(v&&v.talk&&v.pending)s={...s,...v}}catch{}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch{}};
 let nav=[],mod=[],stale=false,phoneExit=null,chosen='',thread=false,drag=null,timer,toastTime,alertTime,typing='',callId=0,audio,cover=false,boardMode='case',indexSlot=0,preventTap=0;
@@ -958,10 +973,19 @@ const finalPost={
 };
 
 
+const revealLines={"job":"Борис с Жужей признались. Теперь наша очередь.","column":"Гена дал показания, мама Гены выдохнула. Теперь слово нам.","cheese":"Бри советуем с грушей. А теперь, пока Жужа режет сыр, у нас признание."};
+const teamGreeting="Спасибо, что собрала нас в НЭН. С тобой можно предложить одеть принтер в олимпийку и через минуту уже обсуждать, куда ему девать рукава.\n\nЖелаем тебе в новом году почаще открывать рабочий чат, видеть «Маш, у нас тут…» и сразу следом — «А, всё, мы сами разобрались. Смотри, какой кот».\n\nОбнимаем тебя всей командой НЭН ♡";
+function specialPosts(k){
+ return [
+  ['1 января','00:00',"Маш, мы тебя разыграли!",revealLines[k]+'\n\n'+"Это мы, команда НЭН. Мы придумали для тебя этот новогодний детектив и наняли Мурлоу. «НЭНсливы», смета и ведомость — часть игры. Никакой утечки не было."+'\n\n'+"Слить нам разрешили только одну зарплату. Мурлоу получил за это дело одну сосиску.",'','🌭 1'],
+  ['1 января','00:00',"С Новым годом, Маша! ❤️",teamGreeting,'','❤️ 1 437']
+ ]
+}
 function posts(){
  let a=s.solved?postData.filter(item=>item[4]!=='pay'):postData.slice();
  if(s.sent&&F('posted'))a.push(['31 декабря','23:53','Две новости к празднику',mixed(),'leak','⚡ 46']);
  if(s.end)a.push(['1 января','00:00',...finalPost[s.end].slice(0,2),s.end==='column'?'layout':'',finalPost[s.end][2],s.end==='cheese'?foodChannel:'']);
+ if(s.end)a.push(...specialPosts(s.end));
  let author=foodChannel;
  return a.map(row=>{
   const rename=row[6]||'';
@@ -1202,8 +1226,7 @@ function testLink(a,b){if(![a,b].every(has))return;record(a,b);refresh();compare
 const pivot=()=>F('pair')?solid()?'Кто поставил пост?':s.first?'Где вторая улика?':'Кого прижать?':s.sent?'Что попало в канал?':complete()?'У всех был доступ':people.some(interviewed)?'Кто здесь врёт?':'Кто сливает документы?';
 function note(){
  if(s.first&&!has('bonus')&&!has('queue'))return "Дай собеседнику договорить. Сохрани то, что пришлёт.";
- if(s.letter)return 'Дело закрыто. Письмо и открытку можно открыть ещё раз.';
- if(s.end)return F('giftReady')?'Маш, тебе личное письмо. Оно в последнем сообщении от меня.':'Ведомость снята. Разбираю последние бумаги, одну оставлю тебе.';
+ if(s.end)return s.endSeen?"Дело закрыто. Поздравление команды, удостоверение и открытка остались в конце ленты.":"Маш, в канале уже твой выпуск. А следом за ним кое-кто ещё решил сознаться.";
  if(s.solved&&s.debrief<5)return 'Публикацию сняли. Осталось поговорить с ночной сменой.';
  if(s.solved)return 'До полуночи минута. Что читатели увидят вместо зарплат?';
  if(solid())return 'Есть мотив и запись в отложке. Кто поставил пост и чем мы это докажем?';
@@ -1256,7 +1279,7 @@ function leads(){
  return links.join('')
 }
 function caseActions(){
- if(s.end)return btns(btn('feed','Прочитать публикацию','btn'),F('giftReady')?btn('gift','Письмо для Маши'):'<div id="giftWait">Мурлоу печатает…</div>');
+ if(s.end)return btns(btn('issue','Прочитать выпуск','btn'),s.endSeen?btn('celebrate','Поздравление команды'):'');
  if(s.solved)return s.debrief<5?btn('resumeHearing','Продолжить разговор','btn'):btn('terms','Решить, что выйдет в полночь','btn');
  if(solid())return btn('accuse','Предъявить доказательства','btn');
  if(F('pair'))return btn('press',s.first?'Найти второй источник':'Кому показать улику?','btn');
@@ -1386,24 +1409,32 @@ function terms(){
 function deal(k){if(!s.solved||s.debrief<5||!termsText[k]||k==='cheese'&&!archive())return;let [h,t]=termsText[k];pop('Выпуск на полночь',`<h2>${h}</h2><p>${t}</p>`+btns(btn('agree:'+k,'Выпускаем','btn'),btn('return','Передумала')))}
 function agree(k){
  if(!s.solved||s.debrief<5||s.end||k==='cheese'&&!archive())return;
- s.end=k;closeAll();s.tags.feed=++s.seq;s.read.feed=posts().length-1;delete s.sc.feed;hidePhone();notify('feed');
- enqueue('mur','Маш, с Новым годом! Тут ещё один лист из принтера. Взял лапами, отнёс лично. В единственном экземпляре.','','gift');result()
+ s.end=k;s.endSeen=false;closeAll();s.tags.feed=++s.seq;s.read.feed=posts().length-3;delete s.sc.feed;hidePhone();notify('feed');
+ result()
 }
 function result(){
- pop('1 января • Дело закрыто',`<h2>${termsText[s.end][0]}</h2><p>${({"archive":{"boss":"Подпись «Ваша Ж.» вывела тебя на двух админов. Борис отдал договор, Рита нашла запись в очереди. В полночь вышел твой выпуск.","diva":"Подпись «Ваша Ж.» вывела тебя на двух админов. Жужа показала очередь, Гена нашёл договор. В полночь вышел твой выпуск."},"rumors":{"boss":"В канал попали байки Бориса и Жужи. Борис отдал договор, Рита нашла запись в очереди. В полночь вышел твой выпуск.","diva":"В канал попали байки Бориса и Жужи. Жужа показала очередь, Гена нашёл договор. В полночь вышел твой выпуск."}})[s.route][s.first]}</p>`+btns(btn('feed','Прочитать пост','btn'),btn('goto:mur','Заглянуть к Мурлоу')))
+ pop('1 января • Дело закрыто',`<h2>${termsText[s.end][0]}</h2><p>${({"archive":{"boss":"Подпись «Ваша Ж.» вывела тебя на двух админов. Борис отдал договор, Рита нашла запись в очереди. В полночь вышел твой выпуск.","diva":"Подпись «Ваша Ж.» вывела тебя на двух админов. Жужа показала очередь, Гена нашёл договор. В полночь вышел твой выпуск."},"rumors":{"boss":"В канал попали байки Бориса и Жужи. Борис отдал договор, Рита нашла запись в очереди. В полночь вышел твой выпуск.","diva":"В канал попали байки Бориса и Жужи. Жужа показала очередь, Гена нашёл договор. В полночь вышел твой выпуск."}})[s.route][s.first]}</p>`+speak("Маш, в канале уже твой выпуск. А следом за ним кое-кто ещё решил сознаться.")+btn('issue','Открыть канал','btn'))
 }
 function againEnd(){
- s.end='';s.letter=false;delete s.facts.giftReady;s.talk.mur=s.talk.mur.filter(m=>m.a!=='gift');s.read.mur=messages('mur').length;s.read.feed=posts().length;delete s.sc.feed;delete s.react[posts().length];closeAll();refresh();terms()
+ if(!s.end)return;
+ const count=posts().length;
+ s.end='';s.endSeen=false;delete s.sc.feed;
+ for(let i=posts().length;i<count;i++)delete s.react[i];
+ s.read.feed=posts().length;dismiss();hidePhone();terms()
 }
-
-
-
+function endChannel(section){
+ if(!s.end)return;
+ boardMode='case';thread=false;chosen='';dismiss();flag('unlock');
+ const wasOpen=s.endSeen;
+ goChat('feed');
+ if(wasOpen||section!=='issue')renderPhone(false,posts().length-(section==='wishes'?1:section==='celebrate'?2:3))
+}
 const page=()=>nav.at(-1)||'',messages=p=>s.talk[p]||[],unread=p=>p==='feed'?Math.max(0,posts().length-(s.read.feed??(postData.length-1))):Math.max(0,messages(p).length-(s.read[p]||0));
 const list=()=>[...new Set(['mur',...(F('feed')?['feed']:[]),...Object.keys(s.talk),...s.met])].sort((a,b)=>lastIndex(b)-lastIndex(a));
 const lastIndex=p=>p==='feed'?(s.tags.feed||1):(messages(p).at(-1)?.seq||0);
 const total=()=>list().reduce((n,p)=>n+unread(p),0);
 const badgeCount=n=>n>0?`<strong class="counter">${n}</strong>`:'';
-const snippet=p=>{let m=messages(p).at(-1);return p==='feed'?posts().at(-1)[2]:m?.t||doc[m?.k]?.[0]||who(p)[1]};
+const snippet=p=>{let m=messages(p).at(-1);return p==='feed'?posts().at(s.end&&!s.endSeen?-3:-1)[2]:m?.t||doc[m?.k]?.[0]||who(p)[1]};
 function ping(){
  if(!s.sound)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume();let a=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;a.frequency.value=690;a.frequency.exponentialRampToValueAtTime(980,t+.08);g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);a.connect(g);g.connect(audio.destination);a.start();a.stop(t+.23)}catch{}
 }
@@ -1428,7 +1459,6 @@ function pump(){
  timer=setTimeout(()=>{timer=0;typing='';s.pending.shift();
  if(m.p==='feed'){flag('posted');know('leak',true);s.tags.feed=++s.seq;delete s.sc.feed}
  else {delivered(m);put(m.p,m.t,m.k,false,m.a)}
- if(m.a==='gift'){flag('giftReady');if(modal.open&&$('#giftWait'))$('#giftWait').innerHTML=btn('gift','Письмо для Маши','btn')}
  if(m.p==='feed'&&modal.open&&$('#waitPost'))$('#waitPost').textContent='Есть! В НЭНсливах новая запись. Открой её и сравни с планом.';
  save();let open=page()==='chat:'+m.p&&!modal.open;if(modal.open&&page()==='chat:'+m.p)stale=true;
  if(open){
@@ -1488,11 +1518,17 @@ function postHTML(d,i,all=posts()){
  let [date,time,t,body,k,react,rename,author]=d;
  const day=!i||all[i-1][0]!==date?'<div class="date">'+date+'</div>':'';
  const service=rename?'<div class="serviceRename">Название канала изменено на <b>«'+rename+'»</b></div>':'';
+ if(s.end&&i>=all.length-2){
+  const first=i===all.length-2;
+  const more=first?btn('zoom:sausage',img('sausage'),'teamPhoto','Посмотреть гонорар Мурлоу'):
+    '<div class="teamTools">'+btn('badge','Забрать удостоверение','inlink')+btn('album','Собрать открытку','inlink')+btn('replay','Попробовать другую развязку','inlink')+'</div>';
+  return (first?'<div class="finalCue"><span>Ещё два сообщения</span></div>':'')+'<article class="post teamPost" id="post'+i+'"><div class="by">'+esc(author)+'</div><h3>'+esc(t)+'</h3><div class="teamText">'+esc(body)+'</div>'+more+'<div class="postfoot">'+btn('heart:'+i,react+(s.react[i]?' ♥':''),'reaction '+(s.react[i]?'lit':''),'Поставить реакцию')+'<time>'+time+'</time></div></article>'
+ }
  const namesHere={pay:'rita',lease:'boss',lashes:'diva',cost:'boss',frame:'diva',ticket:'rita'};
  return `${day}${service}<article class="post" id="post${i}"><div class="by">${author}</div><h3>${t}</h3><div>${body}</div>${k&&doc[k]?.[3]?btn('doc:'+k,img(doc[k][3])+ic('zoom'),'photograph','Открыть фотографию'):''}${k?fileRow(k):''}${namesHere[k]?contact(namesHere[k],who(namesHere[k])[0]+' ↗'):''}${k==='frame'?' '+contact('gena','Гена Семечка ↗'):''}<div class="postfoot">${btn('heart:'+i,react+(s.react[i]?' ♥':''),'reaction '+(s.react[i]?'lit':''),'Поставить реакцию')}${k?btn('pin:'+k,ic('pin')+(s.pin.includes(k)?'На доске':'На доску'),'saveLink','На доску'):''}<time>${time}</time></div></article>`
 }
 function bubble(p,m,anim=false){
- return `<div class="msg ${m.out?'out':''} ${anim?'incoming':''}">${esc(m.t)}${m.k?fileRow(m.k):''}${m.a?btn(m.a,m.a.startsWith('dossier:')?'Открыть досье':m.a.startsWith('judge:')?'Сделать вывод':({feed:'↗ НЭНсливы',gift:'Открыть письмо',inspect:'Сверить слухи',theory:'Разобрать версии'})[m.a]||'Посмотреть','inlink'):''}<time>${m.tm}${m.out?' ✓✓':''}</time></div>`
+ return `<div class="msg ${m.out?'out':''} ${anim?'incoming':''}">${esc(m.t)}${m.k?fileRow(m.k):''}${m.a?btn(m.a,m.a.startsWith('dossier:')?'Открыть досье':m.a.startsWith('judge:')?'Сделать вывод':({feed:'↗ НЭНсливы',inspect:'Сверить слухи',theory:'Разобрать версии'})[m.a]||'Посмотреть','inlink'):''}<time>${m.tm}${m.out?' ✓✓':''}</time></div>`
 }
 function chat(p){
  const channel=p==='feed';if(channel&&F('posted'))flag('sawPost');
@@ -1508,8 +1544,10 @@ function renderPhone(bottom=false,jump=-1){
  if(watch)watch.disconnect();
  if(!nav.length)return;let [key,p]=page().split(':'),content='';
  let pending=list().find(x=>unread(x))||'mur';
+ const firstRelease=key==='chat'&&p==='feed'&&!!s.end&&!s.endSeen;
+ if(firstRelease){s.endSeen=true;jump=posts().length-3}
  const appgrid=appIcon('tg',ic('send')+badgeCount(total()),'Telegram','blue')+appIcon('contacts',ic('call'),'Контакты','green')+appIcon('files',ic('card'),'Файлы','orange')+appIcon('pics',ic('zoom'),'Фото','rose');
- if(key==='lock')content=`<div class="lock wallpaper"><b>31 декабря</b><strong>${now()}</strong>${btn('goto:'+pending,avatar(pending)+`<span><b>Telegram • ${who(pending)[0]}</b><small>${esc(snippet(pending))}</small></span>`,'popmsg')}${btn('home','⌃ &nbsp; Разблокировать','unlock')}</div>`;
+ if(key==='lock')content=`<div class="lock wallpaper"><b>${s.end?'1 января':'31 декабря'}</b><strong>${now()}</strong>${btn('goto:'+pending,avatar(pending)+`<span><b>Telegram • ${who(pending)[0]}</b><small>${esc(snippet(pending))}</small></span>`,'popmsg')}${btn('home','⌃ &nbsp; Разблокировать','unlock')}</div>`;
  if(key==='home')content=`<div class="wallpaper"><div class="apps">${appgrid}</div><div class="motto">НЭН<br><span>ночная смена</span></div></div>`;
  if(key==='tg')content=tgTop('Чаты','',ib('search','find','Поиск'))+`<div class="pages">${list().map(tileRow).join('')}${btn('contacts','Контакты','channelBtn')}</div>`;
  if(key==='chat'){if(unread(p)>0)bottom=true;content=chat(p);stale=false}
@@ -1519,7 +1557,22 @@ function renderPhone(bottom=false,jump=-1){
  let files=s.known.filter(k=>key==='files'||doc[k][3]);
  content=tgTop(key==='files'?'Файлы':'Фото')+`<div class="pages files">${files.slice().reverse().map(fileRow).join('')||'<p>Здесь появятся вложения, которые ты открыла в Telegram.</p>'}</div>`}
  pane.innerHTML=content;$('#status').innerHTML=`<b>${now()}</b><i></i><b>▮▮▮ &nbsp; ▰</b>`;
- const log=$('#log');if(log){let prev=s.sc[p];log.scrollTop=bottom||!prev||prev[1]?log.scrollHeight:prev[0];if(jump>=0){let e=$('#post'+jump);let above=e.previousElementSibling;let target=above?.classList.contains('serviceRename')?above:e;log.scrollTop=Math.max(0,target.offsetTop-8);e.classList.add('marked')}
+ const log=$('#log');if(log){let prev=s.sc[p];log.scrollTop=bottom||!prev||prev[1]?log.scrollHeight:prev[0];if(jump>=0){let e=$('#post'+jump);let above=e.previousElementSibling;let target=above?.classList?.contains('serviceRename')||above?.classList?.contains('date')?above:e;log.scrollTop=Math.max(0,target.offsetTop-8);if(firstRelease)log.classList.add('firstRelease');else e.classList.add('marked')}
+ if(p==='feed'&&s.end&&typeof log.querySelectorAll==='function'){
+  const bar=pane.querySelector('button.channelBtn'), finalRows=[...log.querySelectorAll('.teamPost')];
+  if(bar&&finalRows.length===2){
+   const base=bar.innerHTML;
+   const syncNext=()=>{
+    const bottom=log.getBoundingClientRect().bottom;
+    const i=finalRows.findIndex(el=>el.getBoundingClientRect().top>bottom-60);
+    const action=i<0?'goto:anon':i===0?'newReveal':'newWish';
+    if(bar.dataset.a===action)return;
+    bar.dataset.a=action;
+    bar.innerHTML=i<0?base:ic('down')+(i===0?' 2 сообщения ниже':' 1 сообщение ниже');
+   };
+   syncNext();log.addEventListener('scroll',syncNext,{passive:true});
+  }
+ }
  if(p==='feed'&&typeof IntersectionObserver!=='undefined'){
  watch=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting&&e.intersectionRatio>.32)&&page()==='chat:feed'&&!modal.open){know('plum');save();watch.disconnect()}},{root:log,threshold:[.33,.75]});watch.observe($('#post0'))
  }}syncTyping();save();dock()
@@ -1628,7 +1681,7 @@ function dock(){
  $('#caseTitle').disabled=!on;$('#caseTitle').title=on?'Открыть записи и все материалы дела':'Дело № 31/12';
  $('#threads').innerHTML=thread?ic('close')+' Отмена':needle+' Сопоставить';
  $('#threads').classList.toggle('on',thread);
- $('#talk').innerHTML=img('mur','ava')+`<span>Мурлоу${(complete()||clues())&&!s.letter?' <i class="dot"></i>':''}</span>`;
+ $('#talk').innerHTML=img('mur','ava')+`<span>Мурлоу${(complete()||clues())&&!s.endSeen?' <i class="dot"></i>':''}</span>`;
  const clock=now(),phoneTime=$('#status b');
  $('#when').textContent=clock;
  if(phoneTime&&phoneTime.textContent!==clock)phoneTime.textContent=clock;
@@ -1772,7 +1825,7 @@ function draw(){
  }
  canvas.style.height=H+'px';
  canvas.innerHTML=items.map((o,i)=>{
- let k=o.id,d=doc[k],a=album?k==='happy'?'gift':'chooseprint:'+i:k==='welcome'?'talk':k==='note'?(waiting&&!F('feed')?'goto:mur':'case'):d?'doc:'+k:'dossier:'+k;
+ let k=o.id,d=doc[k],a=album?k==='happy'?'celebrate':'chooseprint:'+i:k==='welcome'?'talk':k==='note'?(waiting&&!F('feed')?'goto:mur':'case'):d?'doc:'+k:'dossier:'+k;
  let inside;
  if(album)inside=k==='happy'?'<span class="yellow">С Новым<br>годом, Маша!</span>':pol(printList[s.album[i]],printNames[s.album[i]]);
  else if(k==='note')inside=`<span class="tear mission"><small class="seal">${s.end?'Дело закрыто':'Маше'}</small><b>${s.end?'С Новым годом!':F('feed')?pivot():'Я скинул ссылку на канал в Telegram.'}</b><small>${F('feed')?'Материалы дела ↗':'Чат с Мурлоу ↗'}</small></span>`;
@@ -1933,12 +1986,6 @@ function begin(){
  s.start=2;closeAll();refresh();enqueue('mur',"Договорились. И глянь в досье после разговора. Там можно отметить, кого подозреваешь.",'','feed')
 }
 
-function gift(){
- s.letter=true;closeAll();hidePhone();
- pop('Лично Маше • 1 января',`<div class="letter"><h2>Маш, с Новым годом!</h2><p>Я несколько раз пыталась написать тебе нормальное поздравление. Потом в какой-то момент поймала себя на том, что сижу и думаю, куда у принтера должны деваться рукава.</p><p>И мне так захотелось тебе это показать. Прямо сейчас, пока ещё ничего не готово. Потому что я уже представляла, как ты сначала засмеёшься, а потом совершенно серьёзно начнёшь со мной решать, куда девать рукава)))</p><p>Маш, спасибо тебе за НЭН. За то, что вот с таким к тебе можно прийти. Очень хочу, чтобы в новом году тебе самой было кому написать «слушай, а давай…» и чтобы с той стороны сразу прилетело «давай». И чтобы первого января тебя вообще никто ни о чём не попросил. Даже на минуточку.</p><strong>Обнимаю, Алина ♡</strong></div>`+btns(btn('badge','Забрать удостоверение','btn'),btn('album','Собрать открытку из фотографий'),btn('replay','Попробовать другую развязку','outline')))
-}
-
-
 function call(p){
  meet(p);let [g,a,x,b,y]=callData[p];let n=++callId;
  pop('Звонок • субтитры',`<div class="remote">${img(p,'face')}<h2>${who(p)[0]}</h2><p id="subtitle">Соединение…</p><div id="callAns"></div>${btn('close','Завершить звонок','hang')}</div>`);
@@ -1985,7 +2032,15 @@ function run(action){
  case 'accuse':accuse();break;case 'submitProof':submitProof();break;case 'confess':if(s.solved)confession(2);break;
  case 'hearing':confession(+k);break;case 'resumeHearing':confession();break;
 case 'terms':terms();break;case 'deal':deal(k);break;case 'agree':agree(k);break;
- case 'gift':gift();break;case 'replay':againEnd();break;
+ case 'newReveal':case 'newWish':{
+   const log=$('#log');
+   if(s.end&&page()==='chat:feed'&&log){
+    const row=log.querySelectorAll('.teamPost')[a==='newReveal'?0:1];
+    if(row)log.scrollTo({top:row.offsetTop-8,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+   }
+   break
+ }
+ case 'issue':case 'celebrate':endChannel(a);break;case 'replay':againEnd();break;
  case 'dossier':dossier(k);break;case 'attach':filebox(k);break;case 'share':share(k);break;
  case 'forward':closeAll();showTo(k,l);break;
  case 'ask':ask(k);break;case 'say':say(k,l);break;
@@ -1996,8 +2051,8 @@ case 'terms':terms();break;case 'deal':deal(k);break;case 'agree':agree(k);break
  case 'cut':s.lines=s.lines.filter(pair=>!(pair.includes(k)&&pair.includes(l)));closeAll();refresh();break;
  case 'compare':compare(k,l,s.tags[[k,l].sort().join('/')]);break;
  case 'badge':badge();break;
- case 'album':closeAll();boardMode='album';thread=false;chosen='';dock();draw();break;
- case 'backGift':boardMode='case';gift();break;
+ case 'album':hidePhone();boardMode='album';thread=false;chosen='';dock();draw();break;
+ case 'backGift':endChannel('wishes');break;
  case 'chooseprint':choosePrint(+k);break;
  case 'photo':{let i=+k,j=+l,h=s.album.indexOf(j);if(h>=0)s.album[h]=s.album[i];s.album[i]=j;closeAll();draw();break}
  case 'printboard':printBoard();break;
@@ -2029,7 +2084,15 @@ document.addEventListener('change',e=>{if(e.target.dataset.proof){s.proof[e.targ
 window.addEventListener('resize',()=>{if(inGame()&&!drag&&!nav.length)draw()});
 window.addEventListener('pagehide',()=>{remember();save()});
 if(s.start===1)s.start=0;
-refresh();pump()
+if(s.end&&('letter' in s||s.facts.giftReady||messages('mur').some(m=>m.a==='gift')||s.pending.some(m=>m.a==='gift'))){
+ const keep=m=>m.a!=='gift';
+ s.talk.mur=messages('mur').filter(keep);s.pending=s.pending.filter(keep);
+ s.read.mur=Math.min(s.read.mur||0,messages('mur').length);
+ s.endSeen=false;s.read.feed=posts().length-3;delete s.sc.feed;
+}
+delete s.letter;delete s.facts.giftReady;
+refresh();pump();
+if(s.end&&!s.endSeen)result()
 
 function badge(){
  const c=document.createElement('canvas'),p=c.getContext('2d');c.width=1280;c.height=760;
