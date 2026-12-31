@@ -29,11 +29,11 @@ progress::-webkit-progress-bar{background:transparent}progress::-webkit-progress
  if(!/^[A-Za-z0-9_-]{22}$/.test(keyText))return stop(needsLink);
  if(!self.crypto?.subtle||!self.DecompressionStream)return stop('Открой ссылку целиком в свежей версии Safari или Chrome.');
  const bytes=Uint8Array.from(atob(keyText.replace(/-/g,'+').replace(/_/g,'/')+'=='),x=>x.charCodeAt(0));
- const count=15,total=11189572,parts=Array(count);
+ const count=15,total=11189815,parts=Array(count);
  let next=0,loaded=0;
  async function worker(){
   while(next<count){
-   const n=next++,file='f402d9f717-'+String(n).padStart(2,'0')+'.bin';
+   const n=next++,file='2afc2be599-'+String(n).padStart(2,'0')+'.bin';
    const resp=await fetch(file,{credentials:'omit'});
    if(!resp.ok)throw Error('download');
    const part=await resp.arrayBuffer();
